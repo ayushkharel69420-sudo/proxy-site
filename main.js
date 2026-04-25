@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain } = require("electron");
+const path = require("path");
 
 let win;
 
@@ -7,7 +8,7 @@ function createWindow() {
     width: 1400,
     height: 900,
     webPreferences: {
-      preload: __dirname + "/preload.js",
+      preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
       webviewTag: true
@@ -19,7 +20,16 @@ function createWindow() {
 
 /* fullscreen toggle */
 ipcMain.on("toggle-fullscreen", () => {
-  win.setFullScreen(!win.isFullScreen());
+  if (win) {
+    win.setFullScreen(!win.isFullScreen());
+  }
 });
 
 app.whenReady().then(createWindow);
+
+/* mac/windows safety */
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
+});

@@ -53,10 +53,11 @@ input {
   cursor: pointer;
 }
 
-/* WEBVIEW */
-webview {
+/* IFRAME */
+iframe {
   width: 100%;
   height: calc(100vh - 90px);
+  border: none;
 }
 </style>
 </head>
@@ -82,7 +83,7 @@ let tabs = [];
 let active = null;
 
 /* 🟦 NEW TAB */
-function newTab(url = "https://google.com") {
+function newTab(url = "https://example.com") {
   const id = Date.now();
 
   tabs.push({ id, url, title: "New Tab" });
@@ -104,14 +105,12 @@ function newTab(url = "https://google.com") {
 
   tab.appendChild(label);
   tab.appendChild(close);
-
   tab.onclick = () => switchTab(id);
 
   document.getElementById("tabs").appendChild(tab);
 
-  const view = document.createElement("webview");
-  view.src = url;
-  view.setAttribute("allowpopups", "");
+  const view = document.createElement("iframe");
+  view.src = "/proxy?url=" + encodeURIComponent(url);
   document.getElementById("views").appendChild(view);
 
   switchTab(id);
@@ -121,11 +120,11 @@ function newTab(url = "https://google.com") {
 function switchTab(id) {
   active = id;
 
-  const views = document.querySelectorAll("webview");
+  const views = document.querySelectorAll("iframe");
   const i = tabs.findIndex(t => t.id === id);
 
   views.forEach(v => v.style.display = "none");
-  if (views[i]) views[i].style.display = "flex";
+  if (views[i]) views[i].style.display = "block";
 
   document.getElementById("url").value = tabs[i].url;
 
@@ -138,7 +137,7 @@ function closeTab(id) {
 
   tabs.splice(i, 1);
   document.querySelectorAll(".tab")[i].remove();
-  document.querySelectorAll("webview")[i].remove();
+  document.querySelectorAll("iframe")[i].remove();
 
   if (tabs.length === 0) return newTab();
 
@@ -157,10 +156,9 @@ function updateTabs() {
   });
 }
 
-/* 🟦 SMART URL FIX (THIS IS THE IMPORTANT PART) */
+/* 🟦 SMART URL FIX */
 function goToURL() {
   let input = document.getElementById("url").value.trim();
-
   if (!input) return;
 
   let url;
@@ -178,8 +176,10 @@ function goToURL() {
   const i = tabs.findIndex(t => t.id === active);
   tabs[i].url = url;
 
-  const views = document.querySelectorAll("webview");
-  if (views[i]) views[i].src = url;
+  const views = document.querySelectorAll("iframe");
+  if (views[i]) {
+    views[i].src = "/proxy?url=" + encodeURIComponent(url);
+  }
 }
 
 /* 🟦 ENTER KEY */
@@ -191,27 +191,30 @@ window.addEventListener("DOMContentLoaded", () => {
   });
 });
 
-/* 🟦 NAV */
+/* 🟦 NAVIGATION (iframe-safe) */
 function back() {
-  getView().goBack();
+  const v = getView();
+  if (v) v.contentWindow.history.back();
 }
 
 function forward() {
-  getView().goForward();
+  const v = getView();
+  if (v) v.contentWindow.history.forward();
 }
 
 function reload() {
-  getView().reload();
+  const v = getView();
+  if (v) v.contentWindow.location.reload();
 }
 
 function getView() {
   const i = tabs.findIndex(t => t.id === active);
-  return document.querySelectorAll("webview")[i];
+  return document.querySelectorAll("iframe")[i];
 }
 
-/* 🟦 FULLSCREEN */
+/* 🟦 FULLSCREEN (browser version) */
 function fullscreen() {
-  window.api.toggleFullscreen();
+  document.documentElement.requestFullscreen();
 }
 
 /* START */
